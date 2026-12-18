@@ -29,7 +29,10 @@ function Invoke-CMake {
     Write-Host ""
     Write-Host "Running: cmake $($Arguments -join ' ')" -ForegroundColor Cyan
 
-    & cmake @Arguments
+    & cmake @Arguments 2>&1 |
+        ForEach-Object {
+            Write-Host $_
+        }
 
     $exitCode = $LASTEXITCODE
 
