@@ -21,17 +21,20 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses
+
       - name: Install Android build tools
         run: |
           sdkmanager "platforms;android-28" "ndk;28.2.13676358"
           sudo apt-get update
           sudo apt-get install -y ninja-build
 
-      - name: Build Emily
+      - name: Build packages
         shell: pwsh
         run: ./scripts/package.ps1 -Abi all
 
-      - name: Upload Emily packages
+      - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
           name: emily-android
