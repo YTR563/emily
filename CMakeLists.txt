@@ -22,7 +22,7 @@ set(MOD_AUTHOR "EmilyDreemurr" CACHE STRING "Mod author")
 set(MOD_VERSION "1.0.0" CACHE STRING "Mod version")
 set(MOD_LIBRARY_NAME "emily" CACHE STRING "Native library name")
 set(MOD_ICON "" CACHE STRING "Optional mod icon path")
-set(MOD_MINECRAFT_VERSIONS "[\"26.70\"]" CACHE STRING "Minecraft versions")
+set(MOD_MINECRAFT_VERSIONS "[\"1.26.71\"]" CACHE STRING "Minecraft versions")
 
 # ==================================================
 # DEPENDENCIES
