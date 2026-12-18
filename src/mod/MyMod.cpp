@@ -1,8 +1,6 @@
-
 #include "mod/MyMod.h"
 
 #include <filesystem>
-
 #include <pl/Mod.hpp>
 
 namespace clange_me {
@@ -17,6 +15,7 @@ ClangeMeMod::ClangeMeMod()
 
 bool ClangeMeMod::load() {
     auto &self = getSelf();
+
     self.getLogger().debug("Loading Emily...");
 
     std::error_code ec;
@@ -48,16 +47,14 @@ bool ClangeMeMod::load() {
 
     mConfig = mConfigFile->value();
 
-    self.getLogger().info(
-        "Emily loaded successfully: {}",
-        self.getModDir().string()
-    );
+    self.getLogger().info("Emily loaded successfully");
 
     return true;
 }
 
 bool ClangeMeMod::enable() {
     auto &self = getSelf();
+
     self.getLogger().debug("Enabling Emily...");
 
     if (!mConfig.enabled) {
@@ -66,6 +63,7 @@ bool ClangeMeMod::enable() {
     }
 
     self.getLogger().info("Emily enabled successfully");
+
     return true;
 }
 
