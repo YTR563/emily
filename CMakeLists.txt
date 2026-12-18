@@ -22,9 +22,10 @@ set(MOD_VERSION "1.0.0" CACHE STRING "Mod version")
 set(MOD_LIBRARY_NAME "emily" CACHE STRING "Native library name")
 set(MOD_ICON "" CACHE STRING "Optional mod icon path")
 
+# Support Minecraft 1.26.x
 set(
     MOD_MINECRAFT_VERSIONS
-    "[\"1.26.71\"]"
+    "[\"1.26.*\"]"
     CACHE STRING
     "Minecraft versions"
     FORCE
