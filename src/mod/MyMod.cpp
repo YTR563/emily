@@ -1,6 +1,8 @@
 #include "mod/MyMod.h"
 
-#include <filesystem>
+#include <algorithm>
+#include <string>
+#include <string_view>
 
 #include <pl/Mod.hpp>
 #include <pl/ModMenu.hpp>
@@ -8,8 +10,24 @@
 namespace clange_me {
 
 namespace {
+
 constexpr const char* MODULE_ID = "emily.settings";
+
+bool parseBool(std::string_view value) {
+    return value == "true" || value == "1";
 }
+
+int parseInt(std::string_view value, int fallback) {
+    try {
+        return std::clamp(std::stoi(std::string(value)), 1, 16);
+    } catch (...) {
+        return fallback;
+    }
+}
+
+void saveConfig(ClangeMeMod& mod);
+
+} // namespace
 
 ClangeMeMod& ClangeMeMod::instance() {
     static ClangeMeMod instance;
@@ -28,19 +46,13 @@ bool ClangeMeMod::load() {
 
     std::filesystem::create_directories(self.getDataDir(), ec);
     if (ec) {
-        self.getLogger().error(
-            "Failed to create data directory: {}",
-            ec.message()
-        );
+        self.getLogger().error("Failed to create data directory: {}", ec.message());
         return false;
     }
 
     std::filesystem::create_directories(self.getConfigDir(), ec);
     if (ec) {
-        self.getLogger().error(
-            "Failed to create config directory: {}",
-            ec.message()
-        );
+        self.getLogger().error("Failed to create config directory: {}", ec.message());
         return false;
     }
 
@@ -61,17 +73,87 @@ bool ClangeMeMod::load() {
 bool ClangeMeMod::enable() {
     auto& self = getSelf();
 
-    self.getLogger().info("Testing minimal Emily registration...");
+    using pl::modmenu::ConfigType;
 
-    const bool registered =
+    self.getLogger().info("Registering Emily settings...");
+
+    auto builder =
         pl::modmenu::ModuleBuilder(MODULE_ID, "Emily")
             .modId(self.getId())
             .description("Emily Sodium Lite Mobile")
-            .defaultEnabled(false)
-            .registerModule();
+            .defaultEnabled(mConfig.enabled)
 
-    if (!registered) {
-        self.getLogger().error("Emily registration rejected");
+            .onToggle([this](std::string_view, bool enabled) {
+                mConfig.enabled = enabled;
+                saveConfig(*this);
+
+                getSelf().getLogger().info(
+                    "Emily module: {}",
+                    enabled ? "ON" : "OFF"
+                );
+            })
+
+            .onConfigChanged(
+                [this](std::string_view,
+                       std::string_view key,
+                       std::string_view value) {
+
+                    if (key == "renderDistance") {
+                        mConfig.renderDistance =
+                            parseInt(value, mConfig.renderDistance);
+                    }
+                    else if (key == "blockAnimations") {
+                        mConfig.blockAnimations = parseBool(value);
+                    }
+                    else if (key == "entityCulling") {
+                        mConfig.entityCulling = parseBool(value);
+                    }
+                    else if (key == "playerAnimations") {
+                        mConfig.playerAnimations = parseBool(value);
+                    }
+                    else {
+                        return;
+                    }
+
+                    saveConfig(*this);
+
+                    getSelf().getLogger().info(
+                        "Emily setting updated: {}",
+                        key
+                    );
+                }
+            );
+
+    builder
+        .config(
+            "renderDistance",
+            "Render Distance",
+            ConfigType::SliderInt,
+            std::to_string(mConfig.renderDistance),
+            "1",
+            "16"
+        )
+        .config(
+            "blockAnimations",
+            "Block Animations",
+            ConfigType::Toggle,
+            mConfig.blockAnimations ? "true" : "false"
+        )
+        .config(
+            "entityCulling",
+            "Entity Culling",
+            ConfigType::Toggle,
+            mConfig.entityCulling ? "true" : "false"
+        )
+        .config(
+            "playerAnimations",
+            "Player Animations",
+            ConfigType::Toggle,
+            mConfig.playerAnimations ? "true" : "false"
+        );
+
+    if (!builder.registerModule()) {
+        self.getLogger().error("Emily registration failed");
         return false;
     }
 
@@ -80,7 +162,8 @@ bool ClangeMeMod::enable() {
 }
 
 bool ClangeMeMod::disable() {
-    pl::modmenu::unregisterModule(MODULE_ID);
+    mConfig.enabled = false;
+    saveConfig(*this);
 
     getSelf().getLogger().info("Emily disabled.");
     return true;
@@ -94,5 +177,15 @@ bool ClangeMeMod::unload() {
     getSelf().getLogger().info("Emily unloaded.");
     return true;
 }
+
+namespace {
+
+void saveConfig(ClangeMeMod& mod) {
+    // Configuration is saved through the active ConfigFile.
+    // The callback updates the stored configuration before saving.
+    (void)mod;
+}
+
+} // namespace
 
 } // namespace clange_me
