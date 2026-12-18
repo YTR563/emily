@@ -3,18 +3,30 @@ cmake_minimum_required(VERSION 3.22)
 
 project(Emily LANGUAGES CXX)
 
+# ==================================================
+# C++ SETTINGS
+# ==================================================
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
-# Emily identity
+# ==================================================
+# EMILY IDENTITY
+# ==================================================
+
 set(MOD_ID "emily" CACHE STRING "Mod package directory")
 set(MOD_NAME "Emily" CACHE STRING "Mod display name")
 set(MOD_AUTHOR "EmilyDreemurr" CACHE STRING "Mod author")
 set(MOD_VERSION "1.0.0" CACHE STRING "Mod version")
 set(MOD_LIBRARY_NAME "emily" CACHE STRING "Native library name")
+set(MOD_ICON "" CACHE STRING "Optional mod icon path")
 set(MOD_MINECRAFT_VERSIONS "[\"26.70\"]" CACHE STRING "Minecraft versions")
+
+# ==================================================
+# DEPENDENCIES
+# ==================================================
 
 include(FetchContent)
 
@@ -49,9 +61,9 @@ FetchContent_Declare(
     GIT_TAG 11.2.0
 )
 
-set(FMT_DOC OFF CACHE BOOL "Disable fmt docs" FORCE)
-set(FMT_TEST OFF CACHE BOOL "Disable fmt tests" FORCE)
-set(FMT_INSTALL OFF CACHE BOOL "Disable fmt install rules" FORCE)
+set(FMT_DOC OFF CACHE BOOL "" FORCE)
+set(FMT_TEST OFF CACHE BOOL "" FORCE)
+set(FMT_INSTALL OFF CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(
     preloader_android
@@ -62,14 +74,20 @@ FetchContent_MakeAvailable(
 )
 
 FetchContent_GetProperties(preloader_android)
-set(LEVI_PRELOADER_INCLUDE_DIR
+
+set(
+    LEVI_PRELOADER_INCLUDE_DIR
     "${preloader_android_SOURCE_DIR}/include"
 )
 
-# Generate configuration files on host
+# ==================================================
+# HOST CONFIG GENERATOR
+# ==================================================
+
 if(NOT ANDROID)
 
-    set(LEVI_GENERATED_CONFIG_DIR
+    set(
+        LEVI_GENERATED_CONFIG_DIR
         "${CMAKE_CURRENT_BINARY_DIR}/generated-config"
     )
 
@@ -80,13 +98,13 @@ if(NOT ANDROID)
 
     target_include_directories(levi_config_generator
         PRIVATE
-            src
+            "${CMAKE_CURRENT_SOURCE_DIR}/src"
             "${LEVI_PRELOADER_INCLUDE_DIR}"
     )
 
-    target_compile_definitions(
-        levi_config_generator
-        PRIVATE PL_CONFIG_NO_RUNTIME
+    target_compile_definitions(levi_config_generator
+        PRIVATE
+            PL_CONFIG_NO_RUNTIME
     )
 
     target_link_libraries(levi_config_generator
@@ -107,7 +125,10 @@ if(NOT ANDROID)
     return()
 endif()
 
-# Package configuration
+# ==================================================
+# PACKAGE CONFIGURATION
+# ==================================================
+
 if(NOT DEFINED LEVI_PACKAGE_CONFIG_DIR)
     set(
         LEVI_PACKAGE_CONFIG_DIR
@@ -135,33 +156,42 @@ set(
 
 if(NOT IS_DIRECTORY "${LEVI_PACKAGE_CONFIG_DIR}")
     message(FATAL_ERROR
-        "Config directory not found: ${LEVI_PACKAGE_CONFIG_DIR}"
+        "Emily config directory not found: ${LEVI_PACKAGE_CONFIG_DIR}"
     )
 endif()
 
 if(NOT EXISTS "${LEVI_PACKAGE_CONFIG_JSON}")
     message(FATAL_ERROR
-        "config.json not found: ${LEVI_PACKAGE_CONFIG_JSON}"
+        "Emily config.json not found: ${LEVI_PACKAGE_CONFIG_JSON}"
     )
 endif()
 
 if(NOT EXISTS "${LEVI_PACKAGE_CONFIG_SCHEMA}")
     message(FATAL_ERROR
-        "config.schema.json not found: ${LEVI_PACKAGE_CONFIG_SCHEMA}"
+        "Emily config.schema.json not found: ${LEVI_PACKAGE_CONFIG_SCHEMA}"
     )
 endif()
 
-# Android ABI validation
-if(NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a"
-   AND NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a")
+# ==================================================
+# ANDROID ABI VALIDATION
+# ==================================================
+
+if(
+    NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a"
+    AND NOT CMAKE_ANDROID_ARCH_ABI STREQUAL "armeabi-v7a"
+)
     message(FATAL_ERROR
         "Unsupported Android ABI: ${CMAKE_ANDROID_ARCH_ABI}"
     )
 endif()
 
+# ==================================================
+# PRELOADER
+# ==================================================
+
 option(
     LEVI_LINK_PRELOADER
-    "Link preloader target"
+    "Link LeviLauncher preloader"
     ON
 )
 
@@ -172,7 +202,10 @@ if(LEVI_LINK_PRELOADER AND NOT TARGET preloader)
     )
 endif()
 
-# Emily native library
+# ==================================================
+# EMILY NATIVE LIBRARY
+# ==================================================
+
 add_library(${MOD_LIBRARY_NAME} SHARED
     src/main.cpp
     src/mod/Config.cpp
@@ -185,13 +218,14 @@ set_target_properties(${MOD_LIBRARY_NAME} PROPERTIES
 
 target_include_directories(${MOD_LIBRARY_NAME}
     PRIVATE
-        src
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
         "${LEVI_PRELOADER_INCLUDE_DIR}"
 )
 
 target_compile_options(${MOD_LIBRARY_NAME}
     PRIVATE
-        $<$<COMPILE_LANG_AND_ID:CXX,Clang,GNU>:-fvisibility=hidden -fvisibility-inlines-hidden>
+        $<$<COMPILE_LANG_AND_ID:CXX,Clang,GNU>:-fvisibility=hidden>
+        $<$<COMPILE_LANG_AND_ID:CXX,Clang,GNU>:-fvisibility-inlines-hidden>
 )
 
 target_link_options(${MOD_LIBRARY_NAME}
@@ -199,11 +233,15 @@ target_link_options(${MOD_LIBRARY_NAME}
         "-Wl,-z,max-page-size=16384"
 )
 
-find_library(log-lib log REQUIRED)
+find_library(
+    ANDROID_LOG_LIBRARY
+    log
+    REQUIRED
+)
 
 target_link_libraries(${MOD_LIBRARY_NAME}
     PRIVATE
-        ${log-lib}
+        ${ANDROID_LOG_LIBRARY}
         nlohmann_json::nlohmann_json
         Boost::pfr
         magic_enum::magic_enum
@@ -211,9 +249,9 @@ target_link_libraries(${MOD_LIBRARY_NAME}
 )
 
 if(TARGET preloader)
-    target_link_libraries(
-        ${MOD_LIBRARY_NAME}
-        PRIVATE preloader
+    target_link_libraries(${MOD_LIBRARY_NAME}
+        PRIVATE
+            preloader
     )
 else()
     target_link_options(${MOD_LIBRARY_NAME}
@@ -222,9 +260,13 @@ else()
     )
 endif()
 
+# ==================================================
+# STRIP NATIVE LIBRARY
+# ==================================================
+
 if(NOT CMAKE_STRIP)
     message(FATAL_ERROR
-        "CMAKE_STRIP is required"
+        "CMAKE_STRIP is required for Android packaging"
     )
 endif()
 
@@ -232,50 +274,66 @@ add_custom_command(TARGET ${MOD_LIBRARY_NAME} POST_BUILD
     COMMAND "${CMAKE_STRIP}"
         --strip-unneeded
         "$<TARGET_FILE:${MOD_LIBRARY_NAME}>"
-    COMMENT "Stripping Emily library"
+    COMMENT "Stripping Emily native library"
     VERBATIM
 )
 
-# Generate manifest
+# ==================================================
+# GENERATE MANIFEST
+# ==================================================
+
 configure_file(
     "${CMAKE_CURRENT_SOURCE_DIR}/manifest.json.in"
     "${CMAKE_CURRENT_BINARY_DIR}/manifest.json"
     @ONLY
 )
 
-# Package paths
-set(LEVI_PACKAGE_ROOT
+# ==================================================
+# PACKAGE PATHS
+# ==================================================
+
+set(
+    LEVI_PACKAGE_ROOT
     "${CMAKE_CURRENT_BINARY_DIR}/package"
 )
 
-set(LEVI_PACKAGE_MOD_DIR
+set(
+    LEVI_PACKAGE_MOD_DIR
     "${LEVI_PACKAGE_ROOT}/${MOD_ID}"
 )
 
-set(LEVI_PACKAGE_FILE
+set(
+    LEVI_PACKAGE_FILE
     "${CMAKE_CURRENT_BINARY_DIR}/${MOD_ID}-${MOD_VERSION}-${CMAKE_ANDROID_ARCH_ABI}.levipack"
 )
 
-set(LEVI_PACKAGE_ICON_COMMAND)
+# ==================================================
+# CONFIG COPY COMMAND
+# ==================================================
 
 set(LEVI_PACKAGE_CONFIG_COMMAND
     COMMAND "${CMAKE_COMMAND}" -E copy_directory
-    "${LEVI_PACKAGE_CONFIG_DIR}"
-    "${LEVI_PACKAGE_MOD_DIR}/config"
+        "${LEVI_PACKAGE_CONFIG_DIR}"
+        "${LEVI_PACKAGE_MOD_DIR}/config"
 )
 
-# Optional icon
+# ==================================================
+# OPTIONAL ICON
+# ==================================================
+
+set(LEVI_PACKAGE_ICON_COMMAND)
+
 if(NOT "${MOD_ICON}" STREQUAL "")
 
     if(IS_ABSOLUTE "${MOD_ICON}")
         message(FATAL_ERROR
-            "MOD_ICON must be package-relative"
+            "MOD_ICON must be a relative path"
         )
     endif()
 
     if(MOD_ICON MATCHES "(^|/)\\.\\.(/|$)")
         message(FATAL_ERROR
-            "MOD_ICON must not contain .."
+            "MOD_ICON cannot contain parent directory traversal"
         )
     endif()
 
@@ -286,7 +344,7 @@ if(NOT "${MOD_ICON}" STREQUAL "")
 
     if(NOT EXISTS "${MOD_ICON_SOURCE}")
         message(FATAL_ERROR
-            "MOD_ICON not found: ${MOD_ICON_SOURCE}"
+            "Mod icon not found: ${MOD_ICON_SOURCE}"
         )
     endif()
 
@@ -296,21 +354,24 @@ if(NOT "${MOD_ICON}" STREQUAL "")
         DIRECTORY
     )
 
-    if(NOT MOD_ICON_DIR STREQUAL "")
+    if(NOT "${MOD_ICON_DIR}" STREQUAL "")
         list(APPEND LEVI_PACKAGE_ICON_COMMAND
             COMMAND "${CMAKE_COMMAND}" -E make_directory
-            "${LEVI_PACKAGE_MOD_DIR}/${MOD_ICON_DIR}"
+                "${LEVI_PACKAGE_MOD_DIR}/${MOD_ICON_DIR}"
         )
     endif()
 
     list(APPEND LEVI_PACKAGE_ICON_COMMAND
         COMMAND "${CMAKE_COMMAND}" -E copy
-        "${MOD_ICON_SOURCE}"
-        "${LEVI_PACKAGE_MOD_DIR}/${MOD_ICON}"
+            "${MOD_ICON_SOURCE}"
+            "${LEVI_PACKAGE_MOD_DIR}/${MOD_ICON}"
     )
 endif()
 
-# Build Emily .levipack
+# ==================================================
+# BUILD LEVIPACK
+# ==================================================
+
 add_custom_target(levi_package
 
     COMMAND "${CMAKE_COMMAND}" -E rm -rf
