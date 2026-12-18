@@ -1,7 +1,7 @@
-
 #pragma once
 
 #include <pl/Config.hpp>
+#include <nlohmann/json.hpp>
 
 namespace clange_me {
 
@@ -10,6 +10,7 @@ struct ModConfig {
     bool enabled = true;
 
     int renderDistance = 4;
+
     bool blockAnimations = false;
     bool entityCulling = true;
     bool playerAnimations = true;
@@ -18,4 +19,4 @@ struct ModConfig {
 nlohmann::json makeDefaultConfigJson();
 nlohmann::json makeConfigSchemaJson();
 
-}
+} // namespace clange_me
