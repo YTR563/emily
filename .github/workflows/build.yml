@@ -1,4 +1,5 @@
-name: Build
+
+name: Build Emily
 
 on:
   push:
@@ -26,14 +27,14 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ninja-build
 
-      - name: Build packages
+      - name: Build Emily
         shell: pwsh
         run: ./scripts/package.ps1 -Abi all
 
-      - name: Upload artifacts
+      - name: Upload Emily packages
         uses: actions/upload-artifact@v4
         with:
-          name: levilauncher-android-mod-template
+          name: emily-android
           path: build-*/*.levipack
 
       - name: Publish release assets
