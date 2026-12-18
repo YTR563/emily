@@ -3,8 +3,13 @@
 #include <filesystem>
 
 #include <pl/Mod.hpp>
+#include <pl/ModMenu.hpp>
 
 namespace clange_me {
+
+namespace {
+constexpr const char* MODULE_ID = "emily.settings";
+}
 
 ClangeMeMod& ClangeMeMod::instance() {
     static ClangeMeMod instance;
@@ -50,33 +55,43 @@ bool ClangeMeMod::load() {
     mConfig = mConfigFile->value();
 
     self.getLogger().info("Emily config loaded");
-
     return true;
 }
 
 bool ClangeMeMod::enable() {
-    getSelf().getLogger().info(
-        "Emily enabled. Mod Menu registration disabled for testing."
-    );
+    auto& self = getSelf();
 
+    self.getLogger().info("Testing minimal Emily registration...");
+
+    const bool registered =
+        pl::modmenu::ModuleBuilder(MODULE_ID, "Emily")
+            .modId(self.getId())
+            .description("Emily Sodium Lite Mobile")
+            .defaultEnabled(false)
+            .registerModule();
+
+    if (!registered) {
+        self.getLogger().error("Emily registration rejected");
+        return false;
+    }
+
+    self.getLogger().info("Emily registered successfully");
     return true;
 }
 
 bool ClangeMeMod::disable() {
-    getSelf().getLogger().info(
-        "Emily disabled."
-    );
+    pl::modmenu::unregisterModule(MODULE_ID);
 
+    getSelf().getLogger().info("Emily disabled.");
     return true;
 }
 
 bool ClangeMeMod::unload() {
+    pl::modmenu::unregisterModule(MODULE_ID);
+
     mConfigFile.reset();
 
-    getSelf().getLogger().info(
-        "Emily unloaded."
-    );
-
+    getSelf().getLogger().info("Emily unloaded.");
     return true;
 }
 
