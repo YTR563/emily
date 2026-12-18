@@ -18,17 +18,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          packages: platform-tools
 
-      - name: Install Android build tools
-        run: |
-          sdkmanager "platforms;android-28" "ndk;28.2.13676358"
-          sudo apt-get update
-          sudo apt-get install -y ninja-build
+- name: Set up Android SDK
+  uses: android-actions/setup-android@v4
+  with:
+    accept-android-sdk-licenses: true
+    packages: platform-tools
+
+- name: Install Android build tools
+  run: |
+    sdkmanager "platforms;android-28" "ndk;28.2.13676358"
+    sudo apt-get update
+    sudo apt-get install -y ninja-build
 
       - name: Build packages
         shell: pwsh
