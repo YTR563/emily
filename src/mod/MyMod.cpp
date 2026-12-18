@@ -1,6 +1,7 @@
 #include "mod/MyMod.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <string>
 #include <string_view>
 
@@ -25,9 +26,7 @@ int parseInt(std::string_view value, int fallback) {
     }
 }
 
-void saveConfig(ClangeMeMod& mod);
-
-} // namespace
+}
 
 ClangeMeMod& ClangeMeMod::instance() {
     static ClangeMeMod instance;
@@ -46,13 +45,13 @@ bool ClangeMeMod::load() {
 
     std::filesystem::create_directories(self.getDataDir(), ec);
     if (ec) {
-        self.getLogger().error("Failed to create data directory: {}", ec.message());
+        self.getLogger().error("Data directory error: {}", ec.message());
         return false;
     }
 
     std::filesystem::create_directories(self.getConfigDir(), ec);
     if (ec) {
-        self.getLogger().error("Failed to create config directory: {}", ec.message());
+        self.getLogger().error("Config directory error: {}", ec.message());
         return false;
     }
 
@@ -67,6 +66,21 @@ bool ClangeMeMod::load() {
     mConfig = mConfigFile->value();
 
     self.getLogger().info("Emily config loaded");
+    return true;
+}
+
+bool ClangeMeMod::saveConfig() {
+    if (!mConfigFile) {
+        return false;
+    }
+
+    mConfigFile->value() = mConfig;
+
+    if (!mConfigFile->save()) {
+        getSelf().getLogger().error("Failed to save Emily config");
+        return false;
+    }
+
     return true;
 }
 
@@ -85,7 +99,7 @@ bool ClangeMeMod::enable() {
 
             .onToggle([this](std::string_view, bool enabled) {
                 mConfig.enabled = enabled;
-                saveConfig(*this);
+                saveConfig();
 
                 getSelf().getLogger().info(
                     "Emily module: {}",
@@ -94,10 +108,11 @@ bool ClangeMeMod::enable() {
             })
 
             .onConfigChanged(
-                [this](std::string_view,
-                       std::string_view key,
-                       std::string_view value) {
-
+                [this](
+                    std::string_view,
+                    std::string_view key,
+                    std::string_view value
+                ) {
                     if (key == "renderDistance") {
                         mConfig.renderDistance =
                             parseInt(value, mConfig.renderDistance);
@@ -115,7 +130,7 @@ bool ClangeMeMod::enable() {
                         return;
                     }
 
-                    saveConfig(*this);
+                    saveConfig();
 
                     getSelf().getLogger().info(
                         "Emily setting updated: {}",
@@ -163,7 +178,7 @@ bool ClangeMeMod::enable() {
 
 bool ClangeMeMod::disable() {
     mConfig.enabled = false;
-    saveConfig(*this);
+    saveConfig();
 
     getSelf().getLogger().info("Emily disabled.");
     return true;
@@ -172,20 +187,11 @@ bool ClangeMeMod::disable() {
 bool ClangeMeMod::unload() {
     pl::modmenu::unregisterModule(MODULE_ID);
 
+    saveConfig();
     mConfigFile.reset();
 
     getSelf().getLogger().info("Emily unloaded.");
     return true;
 }
-
-namespace {
-
-void saveConfig(ClangeMeMod& mod) {
-    // Configuration is saved through the active ConfigFile.
-    // The callback updates the stored configuration before saving.
-    (void)mod;
-}
-
-} // namespace
 
 } // namespace clange_me
